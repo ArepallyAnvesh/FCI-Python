@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" role="img" aria-label="No image">
+  <rect width="300" height="220" fill="#e8f5e9"/>
+  <g fill="none" stroke="#81c784" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 150 V92"/>
+    <path d="M150 112 C150 90 128 78 108 80 C108 102 126 114 150 112 Z"/>
+    <path d="M150 98 C150 76 172 64 192 66 C192 88 174 100 150 98 Z"/>
+  </g>
+  <text x="150" y="182" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#66bb6a" text-anchor="middle">No image</text>
+</svg>

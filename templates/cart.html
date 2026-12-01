@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}My Cart - FCI{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="cart-layout">
+        <section class="panel">
+            <div class="panel-head"><h2>My Cart ({{ rows|length }})</h2></div>
+
+            {% for r in rows %}
+            <div class="cart-row">
+                <a href="{{ url_for('product_details', product_id=r.product_id) }}" class="cart-img">
+                    <img src="{{ url_for('static', filename=r.image_path) if r.image_path else url_for('static', filename='img/placeholder.svg') }}" alt="">
+                </a>
+                <div class="cart-info">
+                    <a href="{{ url_for('product_details', product_id=r.product_id) }}" class="cart-name">{{ r.product_name }}</a>
+                    <div class="muted">{{ r.category }} &middot; Seller: {{ r.farmer_name }}</div>
+                    <div class="cart-price">&#8377;{{ "%.2f"|format(r.price) }}</div>
+                    {% if r.stock < r.quantity %}<div class="low-text">Only {{ r.stock }} left in stock</div>{% endif %}
+                    <div class="cart-controls">
+                        <form method="post" action="{{ url_for('cart_update', item_id=r.cart_item_id) }}" class="qty-form">
+                            <button name="qty" value="{{ r.quantity - 1 }}" aria-label="Decrease">&minus;</button>
+                            <span>{{ r.quantity }}</span>
+                            <button name="qty" value="{{ r.quantity + 1 }}" aria-label="Increase" {{ 'disabled' if r.quantity >= r.stock }}>+</button>
+                        </form>
+                        <form method="post" action="{{ url_for('cart_remove', item_id=r.cart_item_id) }}">
+                            <button class="link-btn">REMOVE</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="cart-line-total">&#8377;{{ "%.2f"|format(r.line_total) }}</div>
+            </div>
+            {% else %}
+            <div class="empty-cart">
+                <div style="font-size:3rem;">🛒</div>
+                <h3>Your cart is empty</h3>
+                <p>Add fresh produce from our farmers.</p>
+                <a href="{{ url_for('view_products') }}" class="btn btn-solid">Shop Now</a>
+            </div>
+            {% endfor %}
+
+            {% if rows %}
+            <div class="place-bar">
+                <a href="{{ url_for('checkout') }}" class="btn-buy inline">PLACE ORDER</a>
+            </div>
+            {% endif %}
+        </section>
+
+        {% if rows %}
+        <aside class="panel price-box">
+            <div class="panel-head"><h3>PRICE DETAILS</h3></div>
+            <div class="pb-row"><span>Price ({{ rows|length }} item{{ '' if rows|length == 1 else 's' }})</span><span>&#8377;{{ "%.2f"|format(subtotal) }}</span></div>
+            <div class="pb-row"><span>Delivery Charges</span><span class="free">FREE</span></div>
+            <div class="pb-row total"><span>Total Amount</span><span>&#8377;{{ "%.2f"|format(subtotal) }}</span></div>
+            <div class="save-note">Pay cash on delivery. No hidden charges.</div>
+        </aside>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

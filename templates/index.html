@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card %}
+{% block title %}FCI - Fresh from the Farm{% endblock %}
+{% block content %}
+
+{# ---------- Hero banner carousel ---------- #}
+<section class="container">
+    <div class="carousel" id="carousel">
+        <div class="slide active s1">
+            <div><h1>Fresh from the farm,<br>straight to your door</h1>
+            <p>No middlemen. Fair prices. Cash on delivery.</p>
+            <a href="{{ url_for('view_products') }}" class="btn btn-cta">Shop Now</a></div>
+            <div class="slide-art">🥕🍅🥬</div>
+        </div>
+        <div class="slide s2">
+            <div><h1>Budget buys under &#8377;50</h1>
+            <p>Everyday produce at farm-gate prices.</p>
+            <a href="{{ url_for('view_products', max_price=50) }}" class="btn btn-cta">View Deals</a></div>
+            <div class="slide-art">🍌🌽🥔</div>
+        </div>
+        <div class="slide s3">
+            <div><h1>Are you a farmer?<br>Sell directly to buyers</h1>
+            <p>List your produce in minutes and chat live with customers.</p>
+            <a href="{{ url_for('register', role='farmer') }}" class="btn btn-cta">Become a Seller</a></div>
+            <div class="slide-art">🌾🚜🧑‍🌾</div>
+        </div>
+        <button class="car-btn prev" id="carPrev" aria-label="Previous">&#10094;</button>
+        <button class="car-btn next" id="carNext" aria-label="Next">&#10095;</button>
+        <div class="car-dots" id="carDots"></div>
+    </div>
+</section>
+
+{# ---------- Trust strip ---------- #}
+<section class="container">
+    <div class="trust-strip">
+        <div><span>🚜</span><b>Direct from farmers</b><small>No middlemen</small></div>
+        <div><span>💬</span><b>Live chat</b><small>Talk to the farmer</small></div>
+        <div><span>💵</span><b>Cash on delivery</b><small>Pay when you receive</small></div>
+        <div><span>📦</span><b>Live order tracking</b><small>Placed &rarr; Delivered</small></div>
+    </div>
+</section>
+
+{# ---------- Fresh arrivals (live) ---------- #}
+<section class="container shelf">
+    <div class="shelf-head">
+        <h2>Fresh Arrivals <span class="live-pill"><i></i>LIVE</span></h2>
+        <a href="{{ url_for('view_products') }}" class="btn btn-solid btn-small">View All</a>
+    </div>
+    <div class="pgrid" id="liveProductGrid">
+        {% for p in featured %}{{ card(p) }}
+        {% else %}<div class="empty-state" id="emptyState">No products listed yet. Be the first farmer to add one!</div>
+        {% endfor %}
+    </div>
+</section>
+
+{# ---------- Budget buys ---------- #}
+{% if deals %}
+<section class="container shelf">
+    <div class="shelf-head">
+        <h2>Budget Buys under &#8377;50</h2>
+        <a href="{{ url_for('view_products', max_price=50, sort='price_asc') }}" class="btn btn-solid btn-small">View All</a>
+    </div>
+    <div class="pgrid">{% for p in deals %}{{ card(p) }}{% endfor %}</div>
+</section>
+{% endif %}
+
+{# ---------- About ---------- #}
+<section class="container shelf">
+    <div class="about-panel">
+        <h2>About FCI</h2>
+        <p>Farmer Consumer Interaction connects farmers directly with consumers. Farmers list their produce and set
+        their own prices; consumers search, chat with the farmer, order and track delivery - all in real time.</p>
+        <div class="stat-row">
+            <div><b>{{ stats.farmers }}</b><span>Farmers</span></div>
+            <div><b>{{ stats.products }}</b><span>Products</span></div>
+            <div><b>0%</b><span>Middlemen</span></div>
+        </div>
+    </div>
+</section>
+
+{# ---------- Contact teaser ---------- #}
+<section class="container shelf">
+    <div class="about-panel" style="text-align:center;">
+        <h2>Get In Touch</h2>
+        <p>Have a question or suggestion? We would love to hear from you.</p>
+        <a href="{{ url_for('contact') }}" class="btn btn-solid" style="margin-top:12px;">Contact Us</a>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // New product added by any farmer -> appears at the top instantly.
+    socket.on('new_product', function (p) {
+        const grid = document.getElementById('liveProductGrid');
+        const empty = document.getElementById('emptyState');
+        if (empty) empty.remove();
+        grid.prepend(renderProductCard(p));
+        showLiveToast('🌾 New listing: ' + p.product_name + ' just added!');
+    });
+    socket.on('product_removed', function (d) {
+        document.querySelectorAll('.pcard[data-product-id="' + d.product_id + '"]').forEach(el => el.remove());
+    });
+</script>
+{% endblock %}

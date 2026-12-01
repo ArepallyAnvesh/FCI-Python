@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Farmer Dashboard - FCI{% endblock %}
+{% block content %}
+
+<div class="dashboard-header">
+    <div class="container">
+        <h1>Welcome, {{ current_user_name }}! <span class="online-dot" title="You're online"></span></h1>
+        <p>Manage your product listings. New products you add appear live on the site instantly.</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="dashboard-actions">
+        <a href="{{ url_for('add_product') }}" class="btn btn-solid">+ Add Product</a>
+        <a href="{{ url_for('farmer_orders') }}" class="btn btn-outline" style="color:#2e7d32;border-color:#2e7d32;">&#128230; Orders</a>
+        <a href="{{ url_for('farmer_inbox') }}" class="btn btn-outline" style="color:#2e7d32;border-color:#2e7d32;">
+            &#128276; Messages
+            {% if unread_count > 0 %}<span class="badge" style="position:static; margin-left:6px;">{{ unread_count }}</span>{% endif %}
+        </a>
+    </div>
+
+    {% if products %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Image</th>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Quantity</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in products %}
+                        <tr>
+                            <td>
+                                {% if p.image_path %}
+                                    <img src="{{ url_for('static', filename=p.image_path) }}" class="thumb" alt="{{ p.product_name }}">
+                                {% else %}
+                                    <img src="{{ url_for('static', filename='img/placeholder.svg') }}" class="thumb" alt="No image">
+                                {% endif %}
+                            </td>
+                            <td>{{ p.product_name }}</td>
+                            <td>{{ p.category }}</td>
+                            <td>&#8377; {{ "%.2f"|format(p.price) }}</td>
+                            <td>{{ p.quantity }}</td>
+                            <td>
+                                <a href="{{ url_for('edit_product', product_id=p.product_id) }}" class="btn btn-solid btn-small">Edit</a>
+                                <form method="post" action="{{ url_for('delete_product', product_id=p.product_id) }}" style="display:inline;" class="confirm-delete-form">
+                                    <button type="submit" class="btn btn-danger btn-small">Delete</button>
+                                </form>
+                                <a href="{{ url_for('product_details', product_id=p.product_id) }}" class="btn btn-outline btn-small" style="color:#2e7d32;border-color:#2e7d32;">View</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">You haven't added any products yet. Click "Add Product" to get started.</div>
+    {% endif %}
+
+    <div style="height:50px;"></div>
+</div>
+{% endblock %}

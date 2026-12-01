@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Inbox - FCI{% endblock %}
+{% block content %}
+
+<div class="dashboard-header">
+    <div class="container">
+        <h1>Messages</h1>
+        <p>Conversations consumers have started with you about your products.</p>
+    </div>
+</div>
+
+<div class="container">
+    {% if conversations %}
+        <div class="table-wrapper" style="margin-top:30px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Consumer</th>
+                        <th>Product</th>
+                        <th>Last Activity</th>
+                        <th>Unread</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in conversations %}
+                        <tr>
+                            <td>{{ c.consumer_name }}</td>
+                            <td>{{ c.product_name }}</td>
+                            <td>{{ c.last_time }}</td>
+                            <td>
+                                {% if c.unread and c.unread > 0 %}
+                                    <span class="badge" style="position:static;">{{ c.unread }}</span>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td><a href="{{ url_for('chat_room', room_id=c.room_id) }}" class="btn btn-solid btn-small">Open Chat</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">No messages yet. When a consumer contacts you about a product, it will show up here instantly.</div>
+    {% endif %}
+    <div style="height:50px;"></div>
+</div>
+{% endblock %}

@@ -1,0 +1,318 @@
+/* ==========================================================
+   Farmer Consumer Interaction (FCI) - Real-Time Edition
+   Theme: Green & White | Clean, responsive, card-based
+   ========================================================== */
+
+:root {
+    --primary-green: #2e7d32;
+    --dark-green: #1b5e20;
+    --light-green: #66bb6a;
+    --pale-green: #e8f5e9;
+    --white: #ffffff;
+    --text-dark: #212121;
+    --text-muted: #666666;
+    --border-color: #d7e8d8;
+    --danger: #d32f2f;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    --radius: 10px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #fafefa;
+    color: var(--text-dark);
+    line-height: 1.6;
+}
+
+a { text-decoration: none; color: inherit; }
+img { max-width: 100%; display: block; }
+ul { list-style: none; }
+
+.container { max-width: 1150px; margin: 0 auto; padding: 0 20px; }
+
+/* ---------------- Navbar ---------------- */
+.navbar {
+    background-color: var(--white);
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+}
+
+.navbar .container { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+
+.navbar .logo { font-size: 1.4rem; font-weight: 700; color: var(--primary-green); }
+.navbar .logo span { color: var(--dark-green); font-size: 1rem; font-weight: 400; }
+
+.nav-links { display: flex; gap: 8px; align-items: center; }
+
+.nav-links li a, .nav-links li .bell-link {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 500;
+    color: var(--text-dark);
+    transition: background-color 0.2s, color 0.2s;
+    position: relative;
+    cursor: pointer;
+}
+
+.nav-links li a:hover, .nav-links li a.active { background-color: var(--pale-green); color: var(--dark-green); }
+.nav-links li a.btn-nav { background-color: var(--primary-green); color: var(--white); }
+.nav-links li a.btn-nav:hover { background-color: var(--dark-green); }
+
+.nav-toggle { display: none; flex-direction: column; gap: 5px; cursor: pointer; background: none; border: none; }
+.nav-toggle span { width: 26px; height: 3px; background-color: var(--primary-green); border-radius: 2px; }
+
+/* ---------------- Notification badge ---------------- */
+.badge {
+    display: inline-block;
+    background: var(--danger);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 1px 7px;
+    margin-left: 4px;
+    vertical-align: top;
+    position: relative;
+    top: -1px;
+}
+
+/* ---------------- Online presence dot ---------------- */
+.online-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: #4caf50;
+    margin-left: 6px;
+    box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.25);
+    vertical-align: middle;
+}
+.online-text { color: #2e7d32; font-size: 0.8rem; font-weight: 600; margin-left: 4px; }
+.offline-text { color: #999; font-size: 0.8rem; font-weight: 500; margin-left: 8px; }
+
+/* ---------------- Live toast notifications ---------------- */
+.toast-container {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.live-toast {
+    background: var(--dark-green);
+    color: white;
+    padding: 14px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    font-size: 0.9rem;
+    max-width: 320px;
+    animation: slideIn 0.25s ease-out;
+    cursor: pointer;
+}
+
+.live-toast.fade-out { animation: slideOut 0.3s ease-in forwards; }
+
+@keyframes slideIn {
+    from { transform: translateX(110%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+@keyframes slideOut {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(110%); opacity: 0; }
+}
+
+/* ---------------- Hero ---------------- */
+.hero { background: linear-gradient(135deg, var(--dark-green), var(--primary-green)); color: var(--white); padding: 80px 0; text-align: center; }
+.hero h1 { font-size: 2.6rem; margin-bottom: 16px; }
+.hero p { font-size: 1.1rem; max-width: 650px; margin: 0 auto 30px; color: #eafaea; }
+.hero-buttons { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+/* ---------------- Buttons ---------------- */
+.btn { display: inline-block; padding: 12px 28px; border-radius: 30px; font-weight: 600; cursor: pointer; border: none; transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s; font-size: 0.95rem; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); }
+.btn-primary { background-color: var(--white); color: var(--dark-green); }
+.btn-outline { background-color: transparent; color: var(--white); border: 2px solid var(--white); }
+.btn-solid { background-color: var(--primary-green); color: var(--white); }
+.btn-solid:hover { background-color: var(--dark-green); }
+.btn-danger { background-color: var(--danger); color: var(--white); }
+.btn-small { padding: 7px 16px; font-size: 0.85rem; }
+.btn-full { width: 100%; }
+
+form.confirm-delete-form { display: inline; }
+
+/* ---------------- Sections ---------------- */
+.section { padding: 60px 0; }
+.section-title { text-align: center; font-size: 2rem; color: var(--dark-green); margin-bottom: 10px; }
+.section-subtitle { text-align: center; color: var(--text-muted); margin-bottom: 40px; }
+.section-alt { background-color: var(--pale-green); }
+
+/* ---------------- About ---------------- */
+.about-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.about-card { background: var(--white); padding: 28px; border-radius: var(--radius); box-shadow: var(--shadow); text-align: center; border: 1px solid var(--border-color); }
+.about-card .icon { font-size: 2.2rem; margin-bottom: 12px; }
+.about-card h3 { color: var(--dark-green); margin-bottom: 8px; }
+.about-card p { color: var(--text-muted); font-size: 0.95rem; }
+
+/* ---------------- Product cards ---------------- */
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; }
+.product-card { background: var(--white); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--border-color); transition: transform 0.15s; display: flex; flex-direction: column; }
+.product-card:hover { transform: translateY(-4px); }
+.product-card-new { animation: highlightNew 1.8s ease-out; }
+@keyframes highlightNew {
+    0% { box-shadow: 0 0 0 3px var(--light-green); }
+    100% { box-shadow: var(--shadow); }
+}
+.product-card .product-img { height: 170px; width: 100%; object-fit: cover; background-color: var(--pale-green); }
+.product-card .product-body { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+.product-card h3 { font-size: 1.05rem; color: var(--text-dark); margin-bottom: 4px; }
+.product-card .category-tag { display: inline-block; background-color: var(--pale-green); color: var(--dark-green); font-size: 0.75rem; padding: 3px 10px; border-radius: 20px; margin-bottom: 8px; width: fit-content; }
+.product-card .price { font-size: 1.15rem; font-weight: 700; color: var(--primary-green); margin: 6px 0; }
+.product-card .qty { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; }
+.product-card .card-actions { margin-top: auto; display: flex; gap: 8px; }
+
+/* ---------------- Forms ---------------- */
+.form-wrapper { max-width: 480px; margin: 50px auto; background: var(--white); padding: 36px; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+.form-wrapper.wide { max-width: 700px; }
+.form-wrapper h2 { color: var(--dark-green); margin-bottom: 6px; text-align: center; }
+.form-subtitle { text-align: center; color: var(--text-muted); margin-bottom: 26px; font-size: 0.9rem; }
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; color: var(--text-dark); }
+.form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 11px 14px; border: 1px solid var(--border-color); border-radius: 6px;
+    font-size: 0.95rem; font-family: inherit; background-color: #fdfffe;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: var(--primary-green); box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.12);
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.role-tabs { display: flex; gap: 10px; margin-bottom: 24px; }
+.role-tabs a { flex: 1; text-align: center; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); font-weight: 600; color: var(--text-muted); }
+.role-tabs a.active { background-color: var(--primary-green); color: var(--white); border-color: var(--primary-green); }
+.form-footer-link { text-align: center; margin-top: 18px; font-size: 0.9rem; color: var(--text-muted); }
+.form-footer-link a { color: var(--primary-green); font-weight: 600; }
+
+.alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 18px; font-size: 0.9rem; }
+.alert-error { background-color: #fdecea; color: var(--danger); border: 1px solid #f5c6c2; }
+.alert-success { background-color: var(--pale-green); color: var(--dark-green); border: 1px solid var(--light-green); }
+
+/* ---------------- Dashboard ---------------- */
+.dashboard-header { background-color: var(--pale-green); padding: 34px 0; border-bottom: 1px solid var(--border-color); }
+.dashboard-header h1 { color: var(--dark-green); font-size: 1.7rem; }
+.dashboard-header p { color: var(--text-muted); margin-top: 4px; }
+.dashboard-actions { display: flex; gap: 14px; margin: 30px 0; flex-wrap: wrap; align-items: center; }
+.search-bar { display: flex; gap: 10px; margin: 30px 0; max-width: 500px; }
+.search-bar input { flex: 1; padding: 11px 14px; border-radius: 6px; border: 1px solid var(--border-color); }
+
+/* ---------------- Table ---------------- */
+.table-wrapper { overflow-x: auto; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+table { width: 100%; border-collapse: collapse; min-width: 650px; }
+table th, table td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+table th { background-color: var(--pale-green); color: var(--dark-green); }
+table img.thumb { width: 50px; height: 50px; object-fit: cover; border-radius: 6px; }
+
+/* ---------------- Product Details ---------------- */
+.details-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.details-wrapper .details-img { width: 100%; border-radius: var(--radius); box-shadow: var(--shadow); }
+.details-info h1 { color: var(--dark-green); margin-bottom: 8px; }
+.details-info .price { font-size: 1.6rem; color: var(--primary-green); font-weight: 700; margin: 12px 0; }
+.details-info .info-row { margin: 10px 0; font-size: 0.95rem; }
+.details-info .info-row strong { color: var(--text-dark); }
+.farmer-box { background-color: var(--pale-green); border-radius: var(--radius); padding: 18px; margin-top: 20px; }
+
+/* ---------------- Chat widget ---------------- */
+.chat-widget {
+    background: var(--white);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-bottom: 50px;
+}
+.chat-widget h3 { color: var(--dark-green); margin-bottom: 14px; }
+
+.chat-messages {
+    height: 280px;
+    overflow-y: auto;
+    background: #fafefa;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chat-empty { color: var(--text-muted); text-align: center; margin: auto; font-size: 0.9rem; }
+
+.chat-bubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.chat-bubble.me {
+    align-self: flex-end;
+    background-color: var(--primary-green);
+    color: white;
+    border-bottom-right-radius: 3px;
+}
+
+.chat-bubble.them {
+    align-self: flex-start;
+    background-color: var(--pale-green);
+    color: var(--text-dark);
+    border-bottom-left-radius: 3px;
+}
+
+.bubble-time { font-size: 0.7rem; opacity: 0.75; margin-top: 4px; }
+
+.typing-indicator { font-size: 0.8rem; color: var(--text-muted); font-style: italic; padding: 6px 4px; }
+
+.chat-input-row { display: flex; gap: 10px; margin-top: 12px; }
+.chat-input-row input {
+    flex: 1; padding: 11px 14px; border: 1px solid var(--border-color); border-radius: 30px; font-size: 0.9rem;
+}
+.chat-input-row input:focus { outline: none; border-color: var(--primary-green); }
+
+/* ---------------- Contact ---------------- */
+.contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.contact-info-card { background: var(--pale-green); border-radius: var(--radius); padding: 30px; }
+.contact-info-card h3 { color: var(--dark-green); margin-bottom: 16px; }
+.contact-info-card p { margin-bottom: 10px; color: var(--text-dark); }
+
+/* ---------------- Footer ---------------- */
+footer { background-color: var(--dark-green); color: #d4ecd5; padding: 40px 0 20px; margin-top: 60px; }
+.footer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 24px; }
+footer h4 { color: var(--white); margin-bottom: 12px; }
+footer ul li { margin-bottom: 8px; font-size: 0.9rem; }
+footer ul li a:hover { color: var(--white); text-decoration: underline; }
+.footer-bottom { text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: 16px; font-size: 0.85rem; }
+
+/* ---------------- Empty State ---------------- */
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 768px) {
+    .nav-links {
+        position: absolute; top: 68px; left: 0; right: 0; background: var(--white);
+        flex-direction: column; align-items: stretch; padding: 10px 20px 20px; display: none;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .nav-links.open { display: flex; }
+    .nav-toggle { display: flex; }
+    .about-grid, .footer-grid, .contact-grid, .details-wrapper { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.9rem; }
+    .toast-container { right: 10px; left: 10px; }
+    .live-toast { max-width: none; }
+}

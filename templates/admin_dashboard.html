@@ -1,0 +1,88 @@
+{% extends "admin_base.html" %}
+{% block title %}Dashboard - Admin{% endblock %}
+{% block admin_content %}
+
+<h2 class="page-title" style="margin-top:0;">Dashboard</h2>
+
+{% if default_password %}
+<div class="alert alert-error">
+    You are still using the default admin password. <a href="{{ url_for('admin_account') }}" style="text-decoration:underline;font-weight:700;">Change it now</a>.
+</div>
+{% endif %}
+
+<div class="stat-cards">
+    <a class="stat-card" href="{{ url_for('admin_users', kind='farmers') }}"><span>🧑‍🌾</span><b>{{ stats.farmers }}</b><small>Farmers <i class="dot-on"></i>{{ stats.online_farmers }} online</small></a>
+    <a class="stat-card" href="{{ url_for('admin_users', kind='consumers') }}"><span>🛒</span><b>{{ stats.consumers }}</b><small>Consumers <i class="dot-on"></i>{{ stats.online_consumers }} online</small></a>
+    <a class="stat-card" href="{{ url_for('admin_products') }}"><span>🥬</span><b>{{ stats.products }}</b><small>Products &middot; {{ stats.low_stock }} low stock</small></a>
+    <a class="stat-card" href="{{ url_for('admin_orders') }}"><span>📦</span><b>{{ stats.orders }}</b><small>Orders &middot; {{ stats.pending }} awaiting action</small></a>
+    <a class="stat-card" href="{{ url_for('admin_orders', status='Delivered') }}"><span>💰</span><b>&#8377;{{ "%.0f"|format(stats.revenue) }}</b><small>Delivered order value</small></a>
+    <a class="stat-card" href="{{ url_for('admin_messages', unread=1) }}"><span>✉️</span><b>{{ stats.unread_msgs }}</b><small>Unread messages</small></a>
+</div>
+
+<div class="admin-grid">
+    <section class="panel">
+        <div class="panel-head"><h3>ORDERS - LAST 7 DAYS</h3></div>
+        <div class="bars">
+            {% for d in days %}
+            <div class="bar-col">
+                <div class="bar-val">{{ d.count }}</div>
+                <div class="bar" style="height: {{ (d.count / peak * 100)|round|int }}%;"></div>
+                <div class="bar-label">{{ d.label }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h3>ORDERS BY STATUS</h3></div>
+        <div class="status-bars">
+            {% for s in statuses %}
+            {% set c = status_counts.get(s, 0) %}
+            <div class="sb-row">
+                <span class="pill st-{{ s|lower }}">{{ s }}</span>
+                <div class="sb-track"><div class="sb-fill st-{{ s|lower }}" style="width: {{ (c / (stats.orders or 1) * 100)|round|int }}%;"></div></div>
+                <b>{{ c }}</b>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<section class="panel">
+    <div class="panel-head row-between"><h3>RECENT ORDERS</h3><a href="{{ url_for('admin_orders') }}" class="link-btn">View all &rarr;</a></div>
+    {% if recent_orders %}
+    <div class="table-wrapper flat"><table>
+        <thead><tr><th>Order</th><th>Product</th><th>Customer</th><th>Farmer</th><th>Total</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for o in recent_orders %}
+        <tr><td><b>{{ o.order_ref }}</b></td><td>{{ o.product_name }} &times; {{ o.quantity }}</td><td>{{ o.consumer_name }}</td>
+            <td>{{ o.farmer_name }}</td><td>&#8377;{{ "%.2f"|format(o.total) }}</td>
+            <td><span class="pill st-{{ o.status|lower }}">{{ o.status }}</span></td></tr>
+        {% endfor %}
+        </tbody></table></div>
+    {% else %}<div class="empty-state">No orders yet.</div>{% endif %}
+</section>
+
+<div class="admin-grid three">
+    <section class="panel">
+        <div class="panel-head"><h3>TOP SELLING</h3></div>
+        {% for p in top_products %}
+        <div class="list-row"><span>{{ p.product_name }}</span><b>{{ p.sold|int }} sold</b></div>
+        {% else %}<div class="list-row muted">No sales yet.</div>{% endfor %}
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h3>LOW STOCK</h3></div>
+        {% for p in low_stock %}
+        <div class="list-row"><span>{{ p.product_name }} <small class="muted">({{ p.farmer_name }})</small></span>
+            <b class="{{ 'danger-text' if p.quantity == 0 else 'warn-text' }}">{{ p.quantity }} left</b></div>
+        {% else %}<div class="list-row muted">All products well stocked.</div>{% endfor %}
+    </section>
+    <section class="panel">
+        <div class="panel-head row-between"><h3>NEW MESSAGES</h3><a href="{{ url_for('admin_messages') }}" class="link-btn">All &rarr;</a></div>
+        {% for m in recent_messages %}
+        <div class="list-row col"><b>{{ m.name }} {% if not m.is_read %}<em class="nav-badge">new</em>{% endif %}</b>
+            <span class="muted">{{ m.message[:70] }}{{ '...' if m.message|length > 70 }}</span></div>
+        {% else %}<div class="list-row muted">No messages.</div>{% endfor %}
+    </section>
+</div>
+{% endblock %}

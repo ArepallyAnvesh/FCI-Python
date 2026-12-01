@@ -1,0 +1,39 @@
+{% extends "admin_base.html" %}
+{% block title %}Messages - Admin{% endblock %}
+{% block admin_content %}
+
+<div class="row-between">
+    <h2 class="page-title" style="margin:0;">Contact Messages <small class="muted">({{ messages|length }})</small></h2>
+    <a href="{{ url_for('admin_export', kind='messages') }}" class="btn btn-outline btn-small" style="color:#2e7d32;border-color:#2e7d32;">&#11015; Export CSV</a>
+</div>
+
+<div class="tabs">
+    <a href="{{ url_for('admin_messages') }}" class="{{ 'active' if not only_unread }}">All</a>
+    <a href="{{ url_for('admin_messages', unread=1) }}" class="{{ 'active' if only_unread }}">Unread</a>
+</div>
+
+{% for m in messages %}
+<div class="panel msg {{ '' if m.is_read else 'unread' }}">
+    <div class="msg-head">
+        <div><b>{{ m.name }}</b> <a href="mailto:{{ m.email }}?subject=Re: your message to FCI" class="link-btn">&lt;{{ m.email }}&gt;</a>
+            {% if not m.is_read %}<em class="nav-badge">new</em>{% endif %}</div>
+        <small class="muted">{{ m.created_at }}</small>
+    </div>
+    <p class="msg-body">{{ m.message }}</p>
+    <div class="msg-actions">
+        <a href="mailto:{{ m.email }}?subject=Re: your message to FCI" class="btn btn-solid btn-small">Reply by email</a>
+        <form method="post" action="{{ url_for('admin_message_action', message_id=m.message_id, action='unread' if m.is_read else 'read') }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <button class="btn btn-small btn-gray">Mark as {{ 'unread' if m.is_read else 'read' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('admin_message_action', message_id=m.message_id, action='delete') }}"
+              onsubmit="return confirm('Delete this message?');">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <button class="btn btn-small btn-danger">Delete</button>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">No messages.</div>
+{% endfor %}
+{% endblock %}

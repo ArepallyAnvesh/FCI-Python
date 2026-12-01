@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Orders - FCI{% endblock %}
+{% block content %}
+
+<div class="dashboard-header">
+    <div class="container">
+        <h1>Orders received</h1>
+        <p>New orders appear here instantly. Update the status as you pack and ship - the customer sees it live.</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="live-banner" id="newOrderBanner" style="display:none;">
+        <span id="newOrderText"></span> <a href="{{ url_for('farmer_orders', status=status) }}">Refresh list</a>
+    </div>
+
+    <div class="tabs">
+        <a href="{{ url_for('farmer_orders') }}" class="{{ 'active' if not status }}">All</a>
+        {% for s in statuses %}
+            <a href="{{ url_for('farmer_orders', status=s) }}" class="{{ 'active' if status == s }}">{{ s }}
+                <small>({{ counts.get(s, 0) }})</small></a>
+        {% endfor %}
+    </div>
+
+    {% if orders %}
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr><th>Order</th><th>Product</th><th>Qty</th><th>Total</th><th>Customer</th><th>Deliver to</th><th>Status</th><th>Update</th></tr>
+            </thead>
+            <tbody>
+            {% for o in orders %}
+                <tr data-order-id="{{ o.order_id }}">
+                    <td><b>{{ o.order_ref }}</b><br><small class="muted">{{ o.created_at }}</small></td>
+                    <td>{{ o.product_name }}</td>
+                    <td>{{ o.quantity }}</td>
+                    <td>&#8377;{{ "%.2f"|format(o.total) }}<br><small class="muted">COD</small></td>
+                    <td>{{ o.consumer_name }}<br><small>{{ o.contact_mobile }}</small></td>
+                    <td style="max-width:220px;">{{ o.delivery_address }}</td>
+                    <td><span class="pill st-{{ o.status|lower }}" data-status-pill>{{ o.status }}</span></td>
+                    <td>
+                        {% if o.status not in ('Delivered', 'Cancelled') %}
+                        <form method="post" action="{{ url_for('farmer_order_status', order_id=o.order_id) }}" class="status-form">
+                            <select name="status">
+                                {% for s in steps if steps.index(s) > steps.index(o.status) %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+                                <option value="Cancelled">Cancel</option>
+                            </select>
+                            <button class="btn btn-solid btn-small">Update</button>
+                        </form>
+                        {% else %}-{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No orders here yet.</div>
+    {% endif %}
+    <div style="height:50px;"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    socket.on('new_order', function (d) {
+        document.getElementById('newOrderText').textContent = '🛒 New order ' + d.order_ref + ': ' + d.summary + ' (₹' + d.total.toFixed(2) + ')';
+        document.getElementById('newOrderBanner').style.display = 'flex';
+    });
+    socket.on('order_status', function (d) {   // keeps a second open tab in sync
+        const pill = document.querySelector('tr[data-order-id="' + d.order_id + '"] [data-status-pill]');
+        if (pill) { pill.textContent = d.status; pill.className = 'pill st-' + d.status.toLowerCase(); }
+    });
+</script>
+{% endblock %}

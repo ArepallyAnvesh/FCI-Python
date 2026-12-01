@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block title %}Admin - FCI{% endblock %}
+
+{% block content %}
+{% set nav = [
+    ('/admin', 'Dashboard', '&#128202;'),
+    ('/admin/farmers', 'Farmers', '&#129489;&#8205;&#127806;'),
+    ('/admin/consumers', 'Consumers', '&#128722;'),
+    ('/admin/products', 'Products', '&#129365;'),
+    ('/admin/orders', 'Orders', '&#128230;'),
+    ('/admin/messages', 'Messages', '&#9993;'),
+    ('/admin/account', 'Account', '&#9881;'),
+] %}
+<div class="container admin-shell">
+    <aside class="admin-nav">
+        <div class="admin-nav-title">ADMIN PANEL</div>
+        {% for href, label, icon in nav %}
+            <a href="{{ href }}" class="{{ 'active' if (request.path == href or (href != '/admin' and request.path.startswith(href))) }}">
+                <span>{{ icon|safe }}</span>{{ label }}
+                {% if label == 'Messages' and admin_unread_msgs %}<em class="nav-badge">{{ admin_unread_msgs }}</em>{% endif %}
+            </a>
+        {% endfor %}
+    </aside>
+
+    <section class="admin-main">
+        <div class="live-banner" id="adminBanner" style="display:none;">
+            <span id="adminBannerText"></span> <a href="" id="adminBannerLink">Open</a>
+            <button type="button" class="link-btn" onclick="location.reload()">Refresh page</button>
+        </div>
+        {% block admin_content %}{% endblock %}
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Live alerts: new orders, registrations, products and contact messages.
+    socket.on('admin_event', function (d) {
+        showLiveToast('🛎️ ' + d.text, function () { if (d.link) window.location.href = d.link; });
+        const banner = document.getElementById('adminBanner');
+        document.getElementById('adminBannerText').textContent = '🛎️ ' + d.text;
+        const link = document.getElementById('adminBannerLink');
+        link.href = d.link || '#'; link.style.display = d.link ? '' : 'none';
+        banner.style.display = 'flex';
+    });
+</script>
+{% block admin_scripts %}{% endblock %}
+{% endblock %}

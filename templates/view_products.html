@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card %}
+{% block title %}{{ keyword or category or 'All Products' }} - FCI{% endblock %}
+{% block content %}
+
+{% set sort_options = [('new', 'Newest'), ('price_asc', 'Price: Low to High'), ('price_desc', 'Price: High to Low'), ('name', 'Name A-Z')] %}
+
+<div class="container listing">
+
+    {# ---------- Filters sidebar (collapsible on phones) ---------- #}
+    <button type="button" class="filter-toggle" id="filterToggle">&#9776; Filters &amp; Sort</button>
+    <aside class="filters" id="filtersPanel">
+        <form method="get" action="{{ url_for('view_products') }}" id="filterForm">
+            {% if keyword %}<input type="hidden" name="keyword" value="{{ keyword }}">{% endif %}
+            <input type="hidden" name="sort" value="{{ sort }}">
+
+            <div class="f-block">
+                <h4>Filters</h4>
+                {% if keyword or category or min_price is not none or max_price is not none or in_stock %}
+                    <a href="{{ url_for('view_products') }}" class="f-clear">Clear all</a>
+                {% endif %}
+            </div>
+
+            <div class="f-block">
+                <h5>Category</h5>
+                <label class="f-radio"><input type="radio" name="category" value="" {{ 'checked' if not category }}> All</label>
+                {% for name, icon in CATEGORIES %}
+                    <label class="f-radio"><input type="radio" name="category" value="{{ name }}" {{ 'checked' if category == name }}>
+                        {{ icon }} {{ name }} <small>({{ cat_counts.get(name, 0) }})</small></label>
+                {% endfor %}
+            </div>
+
+            <div class="f-block">
+                <h5>Price (&#8377;)</h5>
+                <div class="f-price">
+                    <input type="number" name="min_price" min="0" placeholder="Min" value="{{ '' if min_price is none else min_price|int }}">
+                    <span>to</span>
+                    <input type="number" name="max_price" min="0" placeholder="Max" value="{{ '' if max_price is none else max_price|int }}">
+                </div>
+            </div>
+
+            <div class="f-block">
+                <label class="f-radio"><input type="checkbox" name="in_stock" value="1" {{ 'checked' if in_stock }}> In stock only</label>
+            </div>
+            <button type="submit" class="btn btn-solid btn-small btn-full">Apply</button>
+        </form>
+    </aside>
+
+    {# ---------- Results ---------- #}
+    <section class="results">
+        <div class="results-head">
+            <div>
+                <h1>{% if keyword %}Results for "{{ keyword }}"{% elif category %}{{ category }}{% else %}All Products{% endif %}</h1>
+                <small id="resultCount">{{ products|length }} item{{ '' if products|length == 1 else 's' }} found</small>
+            </div>
+            <div class="sort-bar">
+                <span>Sort By</span>
+                {% set base_args = request.args.to_dict() %}
+                {% for key, label in sort_options %}
+                    {% set a = base_args.copy() %}
+                    {% set _ = a.update({'sort': key}) %}
+                    <a href="{{ url_for('view_products', **a) }}" class="{{ 'active' if sort == key else '' }}">{{ label }}</a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="pgrid" id="liveProductGrid">
+            {% for p in products %}{{ card(p) }}
+            {% else %}
+                <div class="empty-state" id="emptyState">No products match your search. Try different filters.</div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('filterToggle').addEventListener('click', function () {
+        document.getElementById('filtersPanel').classList.toggle('open');
+    });
+    // Apply filters immediately when a radio/checkbox changes.
+    document.querySelectorAll('#filterForm input[type=radio], #filterForm input[type=checkbox]')
+        .forEach(el => el.addEventListener('change', () => document.getElementById('filterForm').submit()));
+
+    {% if not keyword and not category and min_price is none and max_price is none and not in_stock and sort == 'new' %}
+    // Unfiltered "newest" view: show new listings live. (Skipped when filtering, so results stay consistent.)
+    socket.on('new_product', function (p) {
+        const grid = document.getElementById('liveProductGrid');
+        const empty = document.getElementById('emptyState');
+        if (empty) empty.remove();
+        grid.prepend(renderProductCard(p));
+        showLiveToast('🌾 New listing: ' + p.product_name + ' just added!');
+    });
+    {% endif %}
+    socket.on('product_removed', function (d) {
+        document.querySelectorAll('.pcard[data-product-id="' + d.product_id + '"]').forEach(el => el.remove());
+    });
+</script>
+{% endblock %}

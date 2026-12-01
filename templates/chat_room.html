@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Chat - FCI{% endblock %}
+{% block content %}
+
+<div class="dashboard-header">
+    <div class="container">
+        <h1>Chat with {{ other_name }}</h1>
+        <p>Re: <a href="{{ url_for('product_details', product_id=product_id) }}" style="color:#1b5e20;">{{ product.product_name if product else 'Product' }}</a></p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="chat-widget" id="chatWidget" style="margin-top:30px;">
+        <div class="chat-messages" id="chatMessages" style="height:420px;">
+            {% for m in history %}
+                <div class="chat-bubble {{ 'me' if m.sender_role == current_role else 'them' }}">
+                    <div class="bubble-text">{{ m.message }}</div>
+                    <div class="bubble-time">{{ m.created_at }}</div>
+                </div>
+            {% else %}
+                <div class="chat-empty">No messages yet. Say hello!</div>
+            {% endfor %}
+        </div>
+        <div class="typing-indicator" id="typingIndicator" style="display:none;"></div>
+        <form id="chatForm" class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Type your message..." autocomplete="off" required>
+            <button type="submit" class="btn btn-solid btn-small">Send</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const ROOM_ID = {{ room_id|tojson }};
+    const PRODUCT_ID = {{ product_id }};
+    const FARMER_ID = {{ farmer_id }};
+    const CONSUMER_ID = {{ consumer_id }};
+    const MY_ROLE = {{ current_role|tojson }};
+    const OTHER_ROLE = MY_ROLE === 'farmer' ? 'farmer' : 'consumer'; // sender_role sent is always MY_ROLE
+
+    socket.emit('join_chat_room', { room_id: ROOM_ID });
+
+    const chatMessages = document.getElementById('chatMessages');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const typingIndicator = document.getElementById('typingIndicator');
+
+    function appendBubble(senderRole, text, time) {
+        const emptyNote = chatMessages.querySelector('.chat-empty');
+        if (emptyNote) emptyNote.remove();
+        const div = document.createElement('div');
+        div.className = 'chat-bubble ' + (senderRole === MY_ROLE ? 'me' : 'them');
+        div.innerHTML = `<div class="bubble-text"></div><div class="bubble-time"></div>`;
+        div.querySelector('.bubble-text').textContent = text;
+        div.querySelector('.bubble-time').textContent = time;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const message = chatInput.value.trim();
+        if (!message) return;
+        socket.emit('send_chat_message', {
+            room_id: ROOM_ID, product_id: PRODUCT_ID, farmer_id: FARMER_ID,
+            consumer_id: CONSUMER_ID, sender_role: MY_ROLE, message: message
+        });
+        chatInput.value = '';
+    });
+
+    chatInput.addEventListener('input', function () {
+        socket.emit('typing', { room_id: ROOM_ID });
+    });
+
+    socket.on('new_chat_message', function (data) {
+        if (data.room_id !== ROOM_ID) return;
+        appendBubble(data.sender_role, data.message, 'just now');
+    });
+
+    socket.on('typing', function (data) {
+        if (data.role !== MY_ROLE) {
+            typingIndicator.textContent = data.name + ' is typing...';
+            typingIndicator.style.display = 'block';
+            clearTimeout(window._typingTimeout);
+            window._typingTimeout = setTimeout(() => { typingIndicator.style.display = 'none'; }, 2000);
+        }
+    });
+
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+</script>
+{% endblock %}

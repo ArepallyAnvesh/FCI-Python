@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Checkout - FCI{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="cart-layout">
+        <section>
+            <form method="post" action="{{ url_for('checkout') }}" id="checkoutForm">
+                {% if only %}<input type="hidden" name="only" value="{{ only }}">{% endif %}
+
+                <div class="panel step">
+                    <div class="step-head"><span class="step-no">1</span> LOGIN <span class="tick">&#10003;</span>
+                        <span class="muted">{{ current_user_name }}</span></div>
+                </div>
+
+                <div class="panel step">
+                    <div class="step-head active"><span class="step-no">2</span> DELIVERY ADDRESS</div>
+                    <div class="step-body">
+                        <div class="form-group">
+                            <label for="address">Full address</label>
+                            <textarea id="address" name="address" rows="3" required placeholder="House no, street, village/city, district, state, PIN">{{ address }}</textarea>
+                        </div>
+                        <div class="form-group" style="max-width:260px;">
+                            <label for="mobile">Mobile number</label>
+                            <input type="tel" id="mobile" name="mobile" value="{{ mobile }}" pattern="[0-9]{10}" title="10-digit mobile number" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel step">
+                    <div class="step-head active"><span class="step-no">3</span> ORDER SUMMARY</div>
+                    <div class="step-body">
+                        {% for r in rows %}
+                        <div class="sum-row">
+                            <img src="{{ url_for('static', filename=r.image_path) if r.image_path else url_for('static', filename='img/placeholder.svg') }}" alt="">
+                            <div>
+                                <b>{{ r.product_name }}</b>
+                                <div class="muted">Seller: {{ r.farmer_name }} &middot; Qty {{ r.quantity }}</div>
+                            </div>
+                            <div class="cart-line-total">&#8377;{{ "%.2f"|format(r.line_total) }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="panel step">
+                    <div class="step-head active"><span class="step-no">4</span> PAYMENT OPTIONS</div>
+                    <div class="step-body">
+                        <label class="pay-opt"><input type="radio" checked> <b>Cash on Delivery</b>
+                            <span class="muted"> - pay the farmer when you receive your order</span></label>
+                        <button type="submit" class="btn-buy inline" style="margin-top:14px;">CONFIRM ORDER</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <aside class="panel price-box">
+            <div class="panel-head"><h3>PRICE DETAILS</h3></div>
+            <div class="pb-row"><span>Price ({{ rows|length }} item{{ '' if rows|length == 1 else 's' }})</span><span>&#8377;{{ "%.2f"|format(subtotal) }}</span></div>
+            <div class="pb-row"><span>Delivery Charges</span><span class="free">FREE</span></div>
+            <div class="pb-row total"><span>Amount Payable</span><span>&#8377;{{ "%.2f"|format(subtotal) }}</span></div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "admin_base.html" %}
+{% block title %}Account - Admin{% endblock %}
+{% block admin_content %}
+<h2 class="page-title" style="margin-top:0;">Admin Account</h2>
+
+<div class="admin-grid">
+    <section class="panel" style="padding:20px;">
+        <h3 style="margin-bottom:12px;">Profile</h3>
+        <p><b>{{ admin.name }}</b></p>
+        <p class="muted">{{ admin.email }}</p>
+
+        <h3 style="margin:22px 0 10px;">Download data</h3>
+        <div class="export-links">
+            {% for k in ['orders', 'products', 'farmers', 'consumers', 'messages'] %}
+            <a href="{{ url_for('admin_export', kind=k) }}" class="btn btn-outline btn-small" style="color:#2e7d32;border-color:#2e7d32;">&#11015; {{ k|capitalize }}.csv</a>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="panel" style="padding:20px;">
+        <h3 style="margin-bottom:12px;">Change password</h3>
+        <form method="post" action="{{ url_for('admin_account') }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <div class="form-group"><label for="current">Current password</label>
+                <input type="password" id="current" name="current" required></div>
+            <div class="form-group"><label for="new">New password (min 8 characters)</label>
+                <input type="password" id="new" name="new" minlength="8" required></div>
+            <button class="btn btn-solid">Update password</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

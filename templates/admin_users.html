@@ -1,0 +1,64 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ kind|capitalize }} - Admin{% endblock %}
+{% block admin_content %}
+
+<div class="row-between">
+    <h2 class="page-title" style="margin:0;">{{ kind|capitalize }} <small class="muted">({{ users|length }})</small></h2>
+    <a href="{{ url_for('admin_export', kind=kind) }}" class="btn btn-outline btn-small" style="color:#2e7d32;border-color:#2e7d32;">&#11015; Export CSV</a>
+</div>
+
+<form method="get" class="admin-search">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by name, email or mobile">
+    <button class="btn btn-solid btn-small">Search</button>
+    {% if q %}<a href="{{ url_for('admin_users', kind=kind) }}" class="link-btn">Clear</a>{% endif %}
+</form>
+
+<div class="table-wrapper">
+<table>
+    <thead><tr>
+        <th>Name</th><th>Contact</th><th>Address</th>
+        {% if kind == 'farmers' %}<th>Products</th><th>Orders</th>{% else %}<th>Orders</th><th>Spent</th>{% endif %}
+        <th>Status</th><th>Joined</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr class="{{ '' if u.is_active else 'row-blocked' }}">
+        <td><b>{{ u.name }}</b><br><small class="muted">ID {{ u.uid }}</small></td>
+        <td>{{ u.email }}<br><small>{{ u.mobile }}</small></td>
+        <td style="max-width:200px;">{{ u.address }}</td>
+        {% if kind == 'farmers' %}
+            <td>{{ u.products }}</td><td>{{ u.orders }}</td>
+        {% else %}
+            <td>{{ u.orders }}</td><td>&#8377;{{ "%.0f"|format(u.spent) }}</td>
+        {% endif %}
+        <td>
+            {% if not u.is_active %}<span class="pill st-cancelled">Blocked</span>
+            {% elif u.is_online %}<span class="pill st-delivered">Online</span>
+            {% else %}<span class="pill">Offline</span>{% endif %}
+        </td>
+        <td><small>{{ u.created_at }}</small></td>
+        <td class="actions">
+            <form method="post" action="{{ url_for('admin_user_toggle', kind=kind, uid=u.uid) }}">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <button class="btn btn-small {{ 'btn-solid' if not u.is_active else 'btn-warn' }}">{{ 'Unblock' if not u.is_active else 'Block' }}</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_user_reset_password', kind=kind, uid=u.uid) }}"
+                  onsubmit="return confirm('Generate a new temporary password for {{ u.name|e }}?');">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <button class="btn btn-small btn-gray">Reset password</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_user_delete', kind=kind, uid=u.uid) }}"
+                  onsubmit="return confirm('Permanently delete {{ u.name|e }} and ALL of their {{ 'products, orders and chats' if kind == 'farmers' else 'orders, cart and chats' }}? This cannot be undone.');">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <button class="btn btn-small btn-danger">Delete</button>
+            </form>
+        </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="empty-state">No {{ kind }} found.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+<p class="muted" style="margin-top:10px;">Blocking signs the user out immediately and {{ 'hides their products from the shop' if kind == 'farmers' else 'stops them logging in' }}. Deleting removes their data permanently.</p>
+{% endblock %}

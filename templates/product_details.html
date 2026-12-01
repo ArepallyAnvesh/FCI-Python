@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card %}
+{% block title %}{{ product.product_name }} - FCI{% endblock %}
+{% block content %}
+
+<div class="container">
+    <div class="crumbs">
+        <a href="{{ url_for('index') }}">Home</a> &rsaquo;
+        <a href="{{ url_for('view_products', category=product.category) }}">{{ product.category }}</a> &rsaquo;
+        <span>{{ product.product_name }}</span>
+    </div>
+
+    <div class="pdp">
+        {# ---------- Left: image + purchase buttons ---------- #}
+        <div class="pdp-left">
+            <div class="pdp-img">
+                <img src="{{ url_for('static', filename=product.image_path) if product.image_path else url_for('static', filename='img/placeholder.svg') }}"
+                     alt="{{ product.product_name }}">
+            </div>
+            <div class="pdp-actions" id="pdpActions">
+                {% if current_role == 'farmer' %}
+                    <div class="note">Log in as a consumer to buy.</div>
+                {% elif product.quantity > 0 %}
+                    <form method="post" action="{{ url_for('cart_add', product_id=product.product_id) }}">
+                        <input type="hidden" name="next" value="{{ url_for('cart') }}">
+                        <div class="qty-pick"><label for="qty">Qty</label>
+                            <input type="number" id="qty" name="qty" value="1" min="1" max="{{ product.quantity }}"></div>
+                        <button type="submit" class="btn-add">&#128722; ADD TO CART</button>
+                    </form>
+                    <form method="post" action="{{ url_for('buy_now', product_id=product.product_id) }}">
+                        <button type="submit" class="btn-buy">&#9889; BUY NOW</button>
+                    </form>
+                {% else %}
+                    <button class="btn-add disabled" disabled>OUT OF STOCK</button>
+                {% endif %}
+            </div>
+        </div>
+
+        {# ---------- Right: details ---------- #}
+        <div class="pdp-right">
+            <h1>{{ product.product_name }}</h1>
+            <div class="pdp-price">&#8377;<span id="livePrice">{{ "%.2f"|format(product.price) }}</span>
+                <small>per unit</small></div>
+            <div class="pdp-stock" id="stockLine">
+                {% if product.quantity == 0 %}<span class="out">Out of stock</span>
+                {% elif product.quantity <= 10 %}<span class="low">Hurry! Only <b id="liveQty">{{ product.quantity }}</b> left</span>
+                {% else %}<span class="ok">In stock</span> &middot; <b id="liveQty">{{ product.quantity }}</b> available{% endif %}
+            </div>
+
+            <div class="offer-box">
+                <div>✅ <b>Cash on Delivery</b> available</div>
+                <div>🚜 Sold directly by the farmer - <b>no middlemen</b></div>
+                <div>💬 Chat with the farmer before you buy</div>
+            </div>
+
+            <table class="spec-table">
+                <tr><th>Category</th><td>{{ product.category }}</td></tr>
+                <tr><th>Seller</th><td>{{ product.farmer_name }}
+                    {% if product.farmer_online %}<span class="online-dot"></span><span class="online-text">Online now</span>
+                    {% else %}<span class="offline-text">Offline</span>{% endif %}</td></tr>
+                <tr><th>Contact</th><td>{{ product.farmer_mobile }}</td></tr>
+                <tr><th>Description</th><td>{{ product.description or 'No description provided.' }}</td></tr>
+            </table>
+        </div>
+    </div>
+
+    {# ---------- Live chat ---------- #}
+    {% if current_role == 'consumer' %}
+    <div class="chat-widget" id="chatWidget">
+        <h3>💬 Chat with {{ product.farmer_name }} about this product</h3>
+        <div class="chat-messages" id="chatMessages">
+            {% for m in chat_history %}
+                <div class="chat-bubble {{ 'me' if m.sender_role == 'consumer' else 'them' }}">
+                    <div class="bubble-text">{{ m.message }}</div>
+                    <div class="bubble-time">{{ m.created_at }}</div>
+                </div>
+            {% else %}
+                <div class="chat-empty">Say hello! Ask about freshness, bulk pricing, or delivery.</div>
+            {% endfor %}
+        </div>
+        <div class="typing-indicator" id="typingIndicator" style="display:none;"></div>
+        <form id="chatForm" class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Type your message..." autocomplete="off" required>
+            <button type="submit" class="btn btn-solid btn-small">Send</button>
+        </form>
+    </div>
+    {% elif current_role == 'farmer' and current_user_id == product.farmer_id %}
+    <div class="empty-state">This is your own listing. Check Messages to chat with interested buyers.</div>
+    {% elif not current_role %}
+    <div class="empty-state"><a href="{{ url_for('login', role='consumer') }}" style="color:#2e7d32; font-weight:600;">Login as a consumer</a> to chat live with this farmer and place orders.</div>
+    {% endif %}
+
+    {% if similar %}
+    <section class="shelf">
+        <div class="shelf-head"><h2>Similar Products</h2></div>
+        <div class="pgrid">{% for p in similar %}{{ card(p) }}{% endfor %}</div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const PRODUCT_ID = {{ product.product_id }};
+    socket.emit('join_product_room', { product_id: PRODUCT_ID });
+
+    // Live price/stock sync (farmer edits the listing, or someone else buys it)
+    socket.on('product_updated', function (data) {
+        if (data.product_id !== PRODUCT_ID) return;
+        document.getElementById('livePrice').textContent = data.price.toFixed(2);
+        const line = document.getElementById('stockLine');
+        if (data.quantity <= 0) line.innerHTML = '<span class="out">Out of stock</span>';
+        else if (data.quantity <= 10) line.innerHTML = '<span class="low">Hurry! Only <b>' + data.quantity + '</b> left</span>';
+        else line.innerHTML = '<span class="ok">In stock</span> &middot; <b>' + data.quantity + '</b> available';
+        const qty = document.getElementById('qty');
+        if (qty) qty.max = Math.max(data.quantity, 1);
+        showLiveToast('📦 This listing was just updated.');
+    });
+
+    {% if current_role == 'consumer' and room_id %}
+    const ROOM_ID = {{ room_id|tojson }};
+    const FARMER_ID = {{ product.farmer_id }};
+    const CONSUMER_ID = {{ current_user_id }};
+
+    socket.emit('join_chat_room', { room_id: ROOM_ID });
+
+    const chatMessages = document.getElementById('chatMessages');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const typingIndicator = document.getElementById('typingIndicator');
+
+    function appendBubble(senderRole, text, time) {
+        const emptyNote = chatMessages.querySelector('.chat-empty');
+        if (emptyNote) emptyNote.remove();
+        const div = document.createElement('div');
+        div.className = 'chat-bubble ' + (senderRole === 'consumer' ? 'me' : 'them');
+        div.innerHTML = '<div class="bubble-text"></div><div class="bubble-time"></div>';
+        div.querySelector('.bubble-text').textContent = text;
+        div.querySelector('.bubble-time').textContent = time;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const message = chatInput.value.trim();
+        if (!message) return;
+        socket.emit('send_chat_message', {
+            room_id: ROOM_ID, product_id: PRODUCT_ID, farmer_id: FARMER_ID,
+            consumer_id: CONSUMER_ID, sender_role: 'consumer', message: message
+        });
+        chatInput.value = '';
+    });
+
+    chatInput.addEventListener('input', function () { socket.emit('typing', { room_id: ROOM_ID }); });
+
+    socket.on('new_chat_message', function (data) {
+        if (data.room_id !== ROOM_ID) return;
+        appendBubble(data.sender_role, data.message, 'just now');
+    });
+
+    socket.on('typing', function (data) {
+        if (data.role === 'farmer') {
+            typingIndicator.textContent = data.name + ' is typing...';
+            typingIndicator.style.display = 'block';
+            clearTimeout(window._typingTimeout);
+            window._typingTimeout = setTimeout(() => { typingIndicator.style.display = 'none'; }, 2000);
+        }
+    });
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    {% endif %}
+</script>
+{% endblock %}

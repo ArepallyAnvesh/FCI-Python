@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}My Orders - FCI{% endblock %}
+{% block content %}
+<div class="container" style="max-width:900px;">
+    <h2 class="page-title">My Orders</h2>
+
+    {% for g in groups %}
+    <section class="panel order-group">
+        <div class="og-head">
+            <div><b>Order {{ g.ref }}</b><div class="muted">Placed on {{ g.created_at }}</div></div>
+            <div class="muted">Deliver to: {{ g.address }}</div>
+            <div>{% if g['items']|selectattr('status', 'ne', 'Cancelled')|list %}<b>&#8377;{{ "%.2f"|format(g.total) }}</b> <span class="muted">COD</span>{% else %}<span class="status-text cancelled">Cancelled</span>{% endif %}</div>
+        </div>
+
+        {% for o in g['items'] %}
+        <div class="order-row" data-order-id="{{ o.order_id }}">
+            <img src="{{ url_for('static', filename=o.image_path) if o.image_path else url_for('static', filename='img/placeholder.svg') }}" alt="">
+            <div class="or-info">
+                <b>{{ o.product_name }}</b>
+                <div class="muted">Qty {{ o.quantity }} &times; &#8377;{{ "%.2f"|format(o.unit_price) }} = &#8377;{{ "%.2f"|format(o.total) }}</div>
+                <div class="muted">Seller: {{ o.farmer_name }} &middot; {{ o.farmer_mobile }}</div>
+                {% if o.product_id %}
+                <a class="link-btn" href="{{ url_for('chat_room', room_id='p%d_f%d_c%d'|format(o.product_id, o.farmer_id, o.consumer_id)) }}">💬 Chat with farmer</a>
+                {% endif %}
+            </div>
+
+            <div class="or-status">
+                {% if o.status == 'Cancelled' %}
+                    <div class="status-text cancelled" data-status-text>● Cancelled</div>
+                {% else %}
+                    <div class="stepper" data-stepper>
+                        {% for s in steps %}
+                        <div class="st {{ 'done' if steps.index(s) <= steps.index(o.status) else '' }}" data-step="{{ s }}"><i></i><span>{{ s }}</span></div>
+                        {% endfor %}
+                    </div>
+                    <div class="status-text" data-status-text>● {{ o.status }}</div>
+                {% endif %}
+                {% if o.status == 'Placed' %}
+                <form method="post" action="{{ url_for('cancel_order', order_id=o.order_id) }}" data-cancel-form
+                      onsubmit="return confirm('Cancel this order?');">
+                    <button class="link-btn danger">Cancel order</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+    {% else %}
+    <div class="panel empty-cart">
+        <div style="font-size:3rem;">📦</div>
+        <h3>No orders yet</h3>
+        <p>When you place an order it will show up here and update live.</p>
+        <a href="{{ url_for('view_products') }}" class="btn btn-solid">Start Shopping</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Live status updates pushed by the farmer.
+    const STEPS = {{ steps|tojson }};
+    socket.on('order_status', function (d) {
+        const row = document.querySelector('.order-row[data-order-id="' + d.order_id + '"]');
+        if (!row) return;
+        const text = row.querySelector('[data-status-text]');
+        if (d.status === 'Cancelled') {
+            const stepper = row.querySelector('[data-stepper]');
+            if (stepper) stepper.remove();
+            text.textContent = '● Cancelled';
+            text.classList.add('cancelled');
+        } else {
+            const idx = STEPS.indexOf(d.status);
+            row.querySelectorAll('.st').forEach(function (el) {
+                el.classList.toggle('done', STEPS.indexOf(el.dataset.step) <= idx);
+            });
+            text.textContent = '● ' + d.status;
+        }
+        const cancel = row.querySelector('[data-cancel-form]');
+        if (cancel) cancel.remove();
+        row.classList.add('flash-row');
+    });
+</script>
+{% endblock %}

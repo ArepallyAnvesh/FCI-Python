@@ -1,0 +1,24 @@
+{# Shared product card. Keep in sync with renderProductCard() in static/js/realtime.js #}
+{% macro card(p) %}
+<div class="pcard" data-product-id="{{ p.product_id }}">
+    <a href="{{ url_for('product_details', product_id=p.product_id) }}" class="pcard-img">
+        <img src="{{ url_for('static', filename=p.image_path) if p.image_path else url_for('static', filename='img/placeholder.svg') }}"
+             alt="{{ p.product_name }}" loading="lazy">
+        {% if p.quantity == 0 %}<span class="ribbon out">Out of stock</span>
+        {% elif p.quantity <= 10 %}<span class="ribbon low">Only {{ p.quantity }} left</span>{% endif %}
+    </a>
+    <div class="pcard-body">
+        <a href="{{ url_for('product_details', product_id=p.product_id) }}" class="pcard-title">{{ p.product_name }}</a>
+        <div class="pcard-sub">{{ p.category }} &middot; {{ p.farmer_name }}{% if p.farmer_online %}<span class="online-dot" title="Farmer is online"></span>{% endif %}</div>
+        <div class="pcard-price">&#8377;{{ "%.2f"|format(p.price) }}<small> / unit</small></div>
+        {% if p.quantity > 0 %}
+        <form method="post" action="{{ url_for('cart_add', product_id=p.product_id) }}" class="js-add-cart">
+            <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+            <button type="submit" class="btn-cart">Add to Cart</button>
+        </form>
+        {% else %}
+        <button type="button" class="btn-cart disabled" disabled>Sold out</button>
+        {% endif %}
+    </div>
+</div>
+{% endmacro %}

@@ -1,0 +1,51 @@
+{% extends "admin_base.html" %}
+{% block title %}Products - Admin{% endblock %}
+{% block admin_content %}
+
+<div class="row-between">
+    <h2 class="page-title" style="margin:0;">Products <small class="muted">({{ products|length }})</small></h2>
+    <a href="{{ url_for('admin_export', kind='products') }}" class="btn btn-outline btn-small" style="color:#2e7d32;border-color:#2e7d32;">&#11015; Export CSV</a>
+</div>
+
+<form method="get" class="admin-search">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by product or farmer">
+    <select name="category">
+        <option value="">All categories</option>
+        {% for name, icon in CATEGORIES %}<option value="{{ name }}" {{ 'selected' if category == name }}>{{ name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-solid btn-small">Filter</button>
+    {% if q or category %}<a href="{{ url_for('admin_products') }}" class="link-btn">Clear</a>{% endif %}
+</form>
+
+<div class="table-wrapper">
+<table>
+    <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Sold</th><th>Farmer</th><th>Added</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for p in products %}
+    <tr>
+        <td class="prod-cell">
+            <img class="thumb" src="{{ url_for('static', filename=p.image_path) if p.image_path else url_for('static', filename='img/placeholder.svg') }}" alt="">
+            <a href="{{ url_for('product_details', product_id=p.product_id) }}"><b>{{ p.product_name }}</b></a>
+        </td>
+        <td>{{ p.category }}</td>
+        <td>&#8377;{{ "%.2f"|format(p.price) }}</td>
+        <td><b class="{{ 'danger-text' if p.quantity == 0 else ('warn-text' if p.quantity <= 10 else '') }}">{{ p.quantity }}</b></td>
+        <td>{{ p.sold|int }}</td>
+        <td>{{ p.farmer_name }}</td>
+        <td><small>{{ p.created_at }}</small></td>
+        <td class="actions">
+            <a href="{{ url_for('product_details', product_id=p.product_id) }}" class="btn btn-small btn-gray">View</a>
+            <form method="post" action="{{ url_for('admin_product_delete', product_id=p.product_id) }}"
+                  onsubmit="return confirm('Delete {{ p.product_name|e }}? It will disappear from the shop.');">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <button class="btn btn-small btn-danger">Delete</button>
+            </form>
+        </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="empty-state">No products found.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

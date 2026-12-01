@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FCI - Farmer Consumer Interaction{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/shop.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+{# ================= Header (Flipkart-style) ================= #}
+<header class="site-header">
+    <div class="container header-row">
+        <a href="{{ url_for('index') }}" class="brand">
+            <span class="brand-name">FCI</span>
+            <span class="brand-tag">Farm <em>Fresh</em></span>
+        </a>
+
+        <form class="search-box" action="{{ url_for('view_products') }}" method="get" autocomplete="off">
+            <input type="text" id="searchInput" name="keyword" placeholder="Search for vegetables, fruits, grains and more"
+                   value="{{ request.args.get('keyword', '') }}">
+            <button type="submit" aria-label="Search">&#128269;</button>
+            <div class="suggest-box" id="suggestBox"></div>
+        </form>
+
+        <nav class="header-links">
+            {% if current_role == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}" class="hl">&#128202; Admin Panel</a>
+                <div class="menu">
+                    <a class="menu-btn">&#128737; {{ current_user_name.split(' ')[0] }} &#9662;</a>
+                    <div class="menu-panel">
+                        <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                        <a href="{{ url_for('admin_account') }}">Account</a>
+                        <a href="{{ url_for('logout') }}">Logout</a>
+                    </div>
+                </div>
+            {% elif current_role == 'farmer' %}
+                <div class="menu">
+                    <a class="menu-btn">&#128100; {{ current_user_name.split(' ')[0] }} &#9662;</a>
+                    <div class="menu-panel">
+                        <a href="{{ url_for('farmer_dashboard') }}">My Products</a>
+                        <a href="{{ url_for('farmer_orders') }}">Orders</a>
+                        <a href="{{ url_for('farmer_inbox') }}">Messages</a>
+                        <a href="{{ url_for('logout') }}">Logout</a>
+                    </div>
+                </div>
+                <a href="{{ url_for('farmer_orders') }}" class="hl">&#128230; Orders</a>
+            {% elif current_role == 'consumer' %}
+                <div class="menu">
+                    <a class="menu-btn">&#128100; {{ current_user_name.split(' ')[0] }} &#9662;</a>
+                    <div class="menu-panel">
+                        <a href="{{ url_for('consumer_dashboard') }}">My Account</a>
+                        <a href="{{ url_for('my_orders') }}">My Orders</a>
+                        <a href="{{ url_for('cart') }}">My Cart</a>
+                        <a href="{{ url_for('logout') }}">Logout</a>
+                    </div>
+                </div>
+                <a href="{{ url_for('my_orders') }}" class="hl">Orders</a>
+            {% else %}
+                <a href="{{ url_for('login', role='consumer') }}" class="login-btn">Login</a>
+                <a href="{{ url_for('register', role='farmer') }}" class="hl">Become a Seller</a>
+            {% endif %}
+
+            {% if current_role in ('farmer', 'consumer') %}
+            <div class="bell-wrap">
+                <button type="button" class="bell-link" id="bellLink" aria-label="Notifications">
+                    &#128276;<span class="badge" id="notifBadge" style="{{ 'display:none;' if unread_count == 0 else '' }}">{{ unread_count }}</span>
+                </button>
+                <div class="notif-panel" id="notifPanel"></div>
+            </div>
+            {% endif %}
+
+            {% if current_role not in ('farmer', 'admin') %}
+            <a href="{{ url_for('cart') }}" class="hl cart-link">&#128722; Cart
+                <span class="badge cart-badge" id="cartBadge" style="{{ 'display:none;' if cart_count == 0 else '' }}">{{ cart_count }}</span>
+            </a>
+            {% endif %}
+            <a href="{{ url_for('contact') }}" class="hl hide-sm">Contact</a>
+        </nav>
+    </div>
+
+    {# Category strip #}
+    {% if current_role != 'admin' %}
+    <div class="cat-strip">
+        <div class="container cat-row">
+            {% for name, icon in CATEGORIES %}
+                <a href="{{ url_for('view_products', category=name) }}"
+                   class="cat-item {{ 'active' if request.args.get('category') == name else '' }}">
+                    <span class="cat-icon">{{ icon }}</span>{{ name }}
+                </a>
+            {% endfor %}
+            <a href="{{ url_for('view_products') }}" class="cat-item"><span class="cat-icon">&#9776;</span>All</a>
+        </div>
+    </div>
+    {% endif %}
+</header>
+
+<div id="liveToastContainer" class="toast-container"></div>
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div style="margin-top:16px;">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'error' if category == 'error' else 'success' }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+</div>
+
+{% block content %}{% endblock %}
+
+<footer>
+    <div class="container">
+        <div class="footer-grid">
+            <div>
+                <h4>FCI - Farmer Consumer Interaction</h4>
+                <p>Buy fresh produce straight from the farmer - no middlemen, fair prices, live chat and cash on delivery.</p>
+            </div>
+            <div>
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="{{ url_for('index') }}">Home</a></li>
+                    <li><a href="{{ url_for('view_products') }}">Browse Products</a></li>
+                    <li><a href="{{ url_for('register', role='farmer') }}">Sell on FCI</a></li>
+                    <li><a href="{{ url_for('contact') }}">Contact Us</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Contact</h4>
+                <ul>
+                    <li>Email: support@fci.anvesh.com</li>
+                    <li>Phone: +91 93477 41471</li>
+                    <li>Address: Hyderabad, Telangana, India</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Farmer Consumer Interaction (FCI) | B.Tech Mini Project
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js"></script>
+<script>
+    // Shared Socket.IO connection, used across every page.
+    const socket = io();
+    const CURRENT_ROLE = {{ current_role|tojson }};
+    const CURRENT_USER_ID = {{ current_user_id|tojson }};
+    const PLACEHOLDER_IMG = {{ url_for('static', filename='img/placeholder.svg')|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
