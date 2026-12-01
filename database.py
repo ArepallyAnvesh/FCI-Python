@@ -11,8 +11,6 @@ Configure the connection with environment variables (defaults shown):
     FCI_DB_PASSWORD=
     FCI_DB_NAME=farmer_consumer
 
-Example (Linux/macOS):  export FCI_DB_PASSWORD=mysecret
-Example (Windows cmd):  set FCI_DB_PASSWORD=mysecret
 
 Run `python database.py` to create the database, tables and sample rows
 (this RESETS FCI tables). On every start the app also runs ensure_schema(),
@@ -29,7 +27,7 @@ SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
 DB_HOST = os.environ.get("FCI_DB_HOST", "localhost")
 DB_PORT = int(os.environ.get("FCI_DB_PORT", "3306"))
 DB_USER = os.environ.get("FCI_DB_USER", "root")
-DB_PASSWORD = os.environ.get("FCI_DB_PASSWORD", "MYsql@123")
+DB_PASSWORD = os.environ.get("FCI_DB_PASSWORD", "MY@123")
 DB_NAME = os.environ.get("FCI_DB_NAME", "farmer_consumer")
 
 # First admin login (change it from Admin > Account after signing in).
