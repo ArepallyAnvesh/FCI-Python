@@ -47,7 +47,7 @@ UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "images")
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "fci-dev-secret-change-this-in-production"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "fci-dev-secret-change-this-in-production")
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB upload limit
 
@@ -1502,7 +1502,8 @@ def handle_typing(data):
 # Entry point
 # ============================================================
 
-if __name__ == "__main__":
+def bootstrap():
+    """Creates / upgrades tables and the default admin. Runs on import so gunicorn gets it too."""
     if not database_ready():
         print("MySQL tables not found - creating them with sample data...")
         init_db(seed=True)
@@ -1510,10 +1511,13 @@ if __name__ == "__main__":
         ensure_schema()  # adds any new tables/columns without touching data
     ensure_admin()       # creates the default admin on first run
 
-    print("Starting FCI (real-time edition) on http://localhost:5000")
-    # debug=False on purpose: Werkzeug's interactive debugger wraps the app and
-    # mis-reports every closed WebSocket as an HTTP 500 ("ConnectionError" tracebacks).
-    # Set FCI_DEBUG=1 if you want debug mode while developing (expect that noise).
-    # The auto-reloader stays off so a code/file change never drops live connections.
+
+if os.environ.get("FCI_SKIP_BOOTSTRAP") != "1":
+    bootstrap()
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "5000"))
+    print(f"Starting FCI (real-time edition) on http://localhost:{port}")
+    # debug=False on purpose (Werkzeug debugger mis-reports closed WebSockets as 500s).
     debug = os.environ.get("FCI_DEBUG") == "1"
-    socketio.run(app, host="0.0.0.0", port=5000, debug=debug, use_reloader=False, allow_unsafe_werkzeug=True)
+    socketio.run(app, host="0.0.0.0", port=port, debug=debug, use_reloader=False, allow_unsafe_werkzeug=True)
