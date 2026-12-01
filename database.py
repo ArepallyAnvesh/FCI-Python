@@ -61,10 +61,13 @@ class Connection:
 
 
 def _connect(database=DB_NAME):
+    kwargs = {}
+    if os.environ.get("FCI_DB_SSL") == "1":   # cloud MySQL (TiDB, Aiven, PlanetScale...) needs TLS
+        kwargs["ssl"] = {"ca": os.environ.get("FCI_DB_SSL_CA") or None} if os.environ.get("FCI_DB_SSL_CA") else {"check_hostname": True}
     return pymysql.connect(
         host=DB_HOST, port=DB_PORT, user=DB_USER, password=DB_PASSWORD,
         database=database, charset="utf8mb4",
-        cursorclass=pymysql.cursors.DictCursor, autocommit=False,
+        cursorclass=pymysql.cursors.DictCursor, autocommit=False, **kwargs,
     )
 
 
@@ -94,10 +97,15 @@ def ensure_schema(reset=False):
     Idempotent: existing tables and data are kept unless reset=True, which
     drops every FCI table first.
     """
-    server = _connect(database=None)  # the database may not exist yet
-    cur = server.cursor()
-    cur.execute(f"CREATE DATABASE IF NOT EXISTS `{DB_NAME}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
-    cur.execute(f"USE `{DB_NAME}`")
+    try:
+        server = _connect(database=None)  # the database may not exist yet
+        cur = server.cursor()
+        cur.execute(f"CREATE DATABASE IF NOT EXISTS `{DB_NAME}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+        cur.execute(f"USE `{DB_NAME}`")
+    except pymysql.MySQLError:
+        # hosted databases often forbid CREATE DATABASE; connect straight to the existing one
+        server = _connect()
+        cur = server.cursor()
     if reset:
         cur.execute("SET FOREIGN_KEY_CHECKS = 0")
         for table in ALL_TABLES:
