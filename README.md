@@ -74,11 +74,6 @@ Tables: `farmers, consumers, products, contact_messages, chat_messages, notifica
 ## Admin Panel
 
 Open **http://localhost:5000/admin/login**
-
-| Email | Password |
-|-------|----------|
-| admin@fci.com | admin123 |
-
 **Change the password after first login** (Admin > Account). To set your own defaults before the first run, use the
 environment variables `FCI_ADMIN_EMAIL` and `FCI_ADMIN_PASSWORD`.
 
@@ -106,3 +101,6 @@ All admin actions are protected by a CSRF token. Existing databases are upgraded
 - Payment is Cash on Delivery only; there is no online payment.
 - Presence tracking is in memory - fine for one server process. For several processes use a Redis message queue and a production server (gunicorn + eventlet).
 - Set a strong `SECRET_KEY` in `app.py` before any real deployment.
+
+  ## URL (Render url)
+  -https://fci-python.onrender.com/
